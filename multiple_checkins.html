@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多组件打卡工具</title>
+    <style>
+        /* 基础样式 */
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f9f9f9;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            box-sizing: border-box;
+        }
+        
+        .page-title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 40px;
+            font-weight: 600;
+        }
+        
+        .components-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* 打卡容器 */
+        .打卡组件 {
+            text-align: center;
+            width: 100%;
+            padding: 20px;
+            border-radius: 15px;
+            background-color: white;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease;
+        }
+        
+        .打卡组件:hover {
+            transform: translateY(-5px);
+        }
+
+        /* 标题样式 */
+        .打卡标题 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            padding: 8px 15px;
+            border-radius: 30px;
+            display: inline-block;
+        }
+
+        /* 圆形按钮样式 */
+        .打卡圆球 {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+            margin: 0 auto 25px;
+        }
+
+        /* 悬停和点击效果 */
+        .打卡圆球:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+        
+        .打卡圆球:active {
+            transform: scale(0.97) translateY(-8px);
+        }
+
+        /* 计数数字样式 */
+        .打卡数字 {
+            font-size: 48px;
+            font-weight: 700;
+            color: white;
+            position: relative;
+            z-index: 2;
+            transition: all 0.3s ease;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 自定义图案 */
+        .圆球图案 {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            opacity: 0.2;
+            z-index: 1;
+            transition: transform 0.8s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+        }
+        
+        .打卡圆球:hover .圆球图案 {
+            transform: rotate(20deg) scale(1.2);
+        }
+
+        /* 控制区域样式 */
+        .控制区域 {
+            margin-top: 10px;
+        }
+        
+        /* 设置按钮 */
+        .设置按钮 {
+            padding: 10px 20px;
+            background-color: #f0f0f0;
+            color: #333;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        .设置按钮:hover {
+            background-color: #e5e5e5;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+        }
+        
+        .设置按钮:active {
+            transform: translateY(0);
+        }
+        
+        /* 添加新组件按钮 */
+        .add-component {
+            margin: 20px auto;
+            display: block;
+            padding: 12px 24px;
+            background-color: #4facfe;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .add-component:hover {
+            background-color: #3a98e6;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+        }
+
+        /* 提示文字 */
+        .打卡提示 {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+            opacity: 0.8;
+        }
+
+        /* 模态框背景 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* 模态框内容 */
+        .modal-content {
+            background-color: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 350px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+        
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        /* 模态框标题 */
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        /* 设置项样式 */
+        .setting-item {
+            margin-bottom: 20px;
+        }
+        
+        .setting-item label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        .setting-item input, .setting-item select {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+        
+        .setting-item input:focus, .setting-item select:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        /* 皮肤颜色选择器 */
+        .color-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .color-option {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            border: 2px solid transparent;
+        }
+        
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+        
+        .color-option.selected {
+            border-color: #333;
+            transform: scale(1.1);
+        }
+
+        /* 模态框按钮区域 */
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 25px;
+        }
+        
+        .modal-button {
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+        }
+        
+        .cancel-button {
+            background-color: #f0f0f0;
+            color: #555;
+        }
+        
+        .cancel-button:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .save-button {
+            background-color: #4facfe;
+            color: white;
+        }
+        
+        .save-button:hover {
+            background-color: #3a98e6;
+        }
+        
+        .delete-button {
+            background-color: #ff6b6b;
+            color: white;
+        }
+        
+        .delete-button:hover {
+            background-color: #ff5252;
+        }
+
+        /* 成功提示 */
+        .success-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background-color: #4caf50;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 2000;
+        }
+        
+        .success-toast.active {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        /* 确认删除对话框 */
+        .confirm-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .confirm-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .confirm-content {
+            background-color: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 300px;
+            text-align: center;
+        }
+        
+        .confirm-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1 class="page-title">📋 我的多项目打卡墙</h1>
+    
+    <div class="components-container" id="componentsContainer">
+        <!-- 打卡组件会动态添加到这里 -->
+    </div>
+    
+    <button class="add-component" onclick="addComponent()">+ 添加新的打卡项目</button>
+
+    <!-- 设置模态框 -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-title">设置打卡项目</div>
+            
+            <div class="setting-item">
+                <label for="titleInput">打卡名称</label>
+                <input type="text" id="titleInput" placeholder="例如：阅读打卡">
+            </div>
+            
+            <div class="setting-item">
+                <label for="initialValueInput">初始值设置</label>
+                <input type="number" id="initialValueInput" min="0" placeholder="输入数字">
+            </div>
+            
+            <div class="setting-item">
+                <label>皮肤颜色</label>
+                <div class="color-options">
+                    <div class="color-option selected" data-color="linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);"></div>
+                    <div class="color-option" data-color="linear-gradient(135deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%)" style="background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);"></div>
+                    <div class="color-option" data-color="linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)" style="background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);"></div>
+                    <div class="color-option" data-color="linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%)" style="background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%);"></div>
+                    <div class="color-option" data-color="linear-gradient(135deg, #fa709a 0%, #fee140 100%)" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);"></div>
+                    <div class="color-option" data-color="linear-gradient(135deg, #30cfd0 0%, #330867 100%)" style="background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);"></div>
+                </div>
+            </div>
+            
+            <div class="setting-item">
+                <label for="patternSelect">选择图案</label>
+                <select id="patternSelect">
+                    <option value="✦">星光 ✦</option>
+                    <option value="📚">书本 📚</option>
+                    <option value="🏃">跑步 🏃</option>
+                    <option value="🍎">健康 🍎</option>
+                    <option value="💪">健身 💪</option>
+                    <option value="🧠">学习 🧠</option>
+                    <option value="🌙">睡眠 🌙</option>
+                    <option value="🧘">冥想 🧘</option>
+                </select>
+            </div>
+            
+            <div class="modal-buttons">
+                <button class="modal-button delete-button" onclick="showDeleteConfirm()">删除项目</button>
+                <button class="modal-button cancel-button" onclick="closeSettings()">取消</button>
+                <button class="modal-button save-button" onclick="saveSettings()">保存设置</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 确认删除对话框 -->
+    <div class="confirm-modal" id="confirmModal">
+        <div class="confirm-content">
+            <h3>确定要删除这个打卡项目吗？</h3>
+            <p style="color: #666; margin: 15px 0;">此操作不可恢复，所有记录将被删除</p>
+            <div class="confirm-buttons">
+                <button class="modal-button cancel-button" onclick="hideDeleteConfirm()">取消</button>
+                <button class="modal-button delete-button" onclick="deleteComponent()">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 成功提示 -->
+    <div class="success-toast" id="successToast">设置已保存</div>
+
+    <script>
+        // 全局变量，跟踪当前正在编辑的组件ID
+        let currentEditingComponentId = null;
+        let componentCounter = 0;
+        
+        // DOM元素
+        const componentsContainer = document.getElementById('componentsContainer');
+        const settingsModal = document.getElementById('settingsModal');
+        const confirmModal = document.getElementById('confirmModal');
+        const titleInput = document.getElementById('titleInput');
+        const initialValueInput = document.getElementById('initialValueInput');
+        const patternSelect = document.getElementById('patternSelect');
+        const colorOptions = document.querySelectorAll('.color-option');
+        const successToast = document.getElementById('successToast');
+        
+        // 初始化页面
+        function init() {
+            // 从本地存储加载所有组件
+            const savedComponents = JSON.parse(localStorage.getItem('allCheckInComponents') || '[]');
+            
+            if (savedComponents.length > 0) {
+                // 加载已保存的组件
+                savedComponents.forEach(componentData => {
+                    componentCounter = Math.max(componentCounter, componentData.id + 1);
+                    renderComponent(componentData);
+                });
+            } else {
+                // 如果没有保存的组件，添加一个默认组件
+                addComponent();
+            }
+            
+            // 为颜色选项添加点击事件
+            colorOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    colorOptions.forEach(opt => opt.classList.remove('selected'));
+                    option.classList.add('selected');
+                });
+            });
+        }
+        
+        // 添加新组件
+        function addComponent() {
+            const newComponentId = componentCounter++;
+            const defaultData = {
+                id: newComponentId,
+                title: `📋 打卡项目 ${newComponentId + 1}`,
+                count: 0,
+                color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+                pattern: '✦'
+            };
+            
+            // 保存到本地存储
+            saveComponentData(defaultData);
+            
+            // 渲染组件
+            renderComponent(defaultData);
+            
+            // 显示提示
+            showToast('新打卡项目已添加');
+        }
+        
+        // 渲染组件
+        function renderComponent(componentData) {
+            const component = document.createElement('div');
+            component.className = '打卡组件';
+            component.dataset.id = componentData.id;
+            
+            component.innerHTML = `
+                <div class="打卡标题" id="title-${componentData.id}">${componentData.title}</div>
+                
+                <div class="打卡圆球" id="circle-${componentData.id}" onclick="countUp(${componentData.id})" style="background: ${componentData.color}">
+                    <div class="圆球图案" id="pattern-${componentData.id}">${componentData.pattern}</div>
+                    <div class="打卡数字" id="count-${componentData.id}">${componentData.count}</div>
+                </div>
+                
+                <div class="控制区域">
+                    <button class="设置按钮" onclick="openSettings(${componentData.id})">
+                        <span>⚙️ 设置</span>
+                    </button>
+                    
+                    <div class="打卡提示">
+                        点击圆球+1 | 独立记录，互不干扰
+                    </div>
+                </div>
+            `;
+            
+            componentsContainer.appendChild(component);
+        }
+        
+        // 计数增加
+        function countUp(componentId) {
+            // 获取组件数据
+            const components = JSON.parse(localStorage.getItem('allCheckInComponents') || '[]');
+            const componentIndex = components.findIndex(c => c.id === componentId);
+            
+            if (componentIndex !== -1) {
+                // 增加计数
+                components[componentIndex].count++;
+                
+                // 保存更新
+                localStorage.setItem('allCheckInComponents', JSON.stringify(components));
+                
+                // 更新UI
+                document.getElementById(`count-${componentId}`).textContent = components[componentIndex].count;
+                
+                // 添加动画
+                const countElement = document.getElementById(`count-${componentId}`);
+                countElement.style.transform = "scale(1.3)";
+                countElement.style.color = "#ffdd57";
+                setTimeout(() => {
+                    countElement.style.transform = "scale(1)";
+                    countElement.style.color = "white";
+                }, 200);
+            }
+        }
+        
+        // 打开设置面板
+        function openSettings(componentId) {
+            currentEditingComponentId = componentId;
+            
+            // 获取组件数据
+            const components = JSON.parse(localStorage.getItem('allCheckInComponents') || '[]');
+            const componentData = components.find(c => c.id === componentId);
+            
+            if (componentData) {
+                // 填充表单
+                titleInput.value = componentData.title;
+                initialValueInput.value = componentData.count;
+                patternSelect.value = componentData.pattern;
+                
+                // 选择颜色
+                colorOptions.forEach(option => {
+                    if (option.getAttribute('data-color') === componentData.color) {
+                        option.classList.add('selected');
+                    } else {
+                        option.classList.remove('selected');
+                    }
+                });
+            }
+            
+            // 显示模态框
+            settingsModal.classList.add('active');
+        }
+        
+        // 关闭设置面板
+        function closeSettings() {
+            settingsModal.classList.remove('active');
+            currentEditingComponentId = null;
+        }
+        
+        // 保存设置
+        function saveSettings() {
+            if (currentEditingComponentId === null) return;
+            
+            // 获取表单值
+            const newTitle = titleInput.value.trim() || `打卡项目 ${currentEditingComponentId + 1}`;
+            const newValue = parseInt(initialValueInput.value) || 0;
+            const newPattern = patternSelect.value;
+            const newColor = document.querySelector('.color-option.selected').getAttribute('data-color');
+            
+            // 更新组件数据
+            const components = JSON.parse(localStorage.getItem('allCheckInComponents') || '[]');
+            const componentIndex = components.findIndex(c => c.id === currentEditingComponentId);
+            
+            if (componentIndex !== -1) {
+                components[componentIndex].title = newTitle;
+                components[componentIndex].count = newValue;
+                components[componentIndex].pattern = newPattern;
+                components[componentIndex].color = newColor;
+                
+                // 保存更新
+                localStorage.setItem('allCheckInComponents', JSON.stringify(components));
+                
+                // 更新UI
+                document.getElementById(`title-${currentEditingComponentId}`).textContent = newTitle;
+                document.getElementById(`count-${currentEditingComponentId}`).textContent = newValue;
+                document.getElementById(`pattern-${currentEditingComponentId}`).textContent = newPattern;
+                document.getElementById(`circle-${currentEditingComponentId}`).style.background = newColor;
+                
+                // 关闭模态框并显示提示
+                closeSettings();
+                showToast('设置已保存');
+            }
+        }
+        
+        // 保存组件数据到本地存储
+        function saveComponentData(componentData) {
+            const components = JSON.parse(localStorage.getItem('allCheckInComponents') || '[]');
+            const existingIndex = components.findIndex(c => c.id === componentData.id);
+            
+            if (existingIndex !== -1) {
+                // 更新现有组件
+                components[existingIndex] = componentData;
+            } else {
+                // 添加新组件
+                components.push(componentData);
+            }
+            
+            localStorage.setItem('allCheckInComponents', JSON.stringify(components));
+        }
+        
+        // 显示删除确认
+        function showDeleteConfirm() {
+            settingsModal.classList.remove('active');
+            confirmModal.classList.add('active');
+        }
+        
+        // 隐藏删除确认
+        function hideDeleteConfirm() {
+            confirmModal.classList.remove('active');
+            if (currentEditingComponentId !== null) {
+                settingsModal.classList.add('active');
+            }
+        }
+        
+        // 删除组件
+        function deleteComponent() {
+            if (currentEditingComponentId === null) return;
+            
+            // 从本地存储删除
+            let components = JSON.parse(localStorage.getItem('allCheckInComponents') || '[]');
+            components = components.filter(c => c.id !== currentEditingComponentId);
+            localStorage.setItem('allCheckInComponents', JSON.stringify(components));
+            
+            // 从DOM删除
+            const componentElement = document.querySelector(`.打卡组件[data-id="${currentEditingComponentId}"]`);
+            if (componentElement) {
+                componentElement.remove();
+            }
+            
+            // 关闭对话框
+            confirmModal.classList.remove('active');
+            currentEditingComponentId = null;
+            
+            // 显示提示
+            showToast('打卡项目已删除');
+        }
+        
+        // 显示提示消息
+        function showToast(message) {
+            successToast.textContent = message;
+            successToast.classList.add('active');
+            setTimeout(() => {
+                successToast.classList.remove('active');
+            }, 2000);
+        }
+        
+        // 点击模态框外部关闭
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) {
+                closeSettings();
+            }
+        });
+        
+        confirmModal.addEventListener('click', (e) => {
+            if (e.target === confirmModal) {
+                hideDeleteConfirm();
+            }
+        });
+        
+        // 按ESC键关闭模态框
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (confirmModal.classList.contains('active')) {
+                    hideDeleteConfirm();
+                } else if (settingsModal.classList.contains('active')) {
+                    closeSettings();
+                }
+            }
+        });
+        
+        // 初始化
+        init();
+    </script>
+</body>
+</html>
+    
